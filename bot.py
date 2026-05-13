@@ -8,9 +8,15 @@ from telegram import Update
 from telegram.ext import ApplicationBuilder, MessageHandler, filters, ContextTypes
 
 
-# ======================
+# =========================
+# FIX for cloud environments
+# =========================
+os.environ["TORCH_HOME"] = "/tmp/torch"
+
+
+# =========================
 # AI MODEL (PyTorch)
-# ======================
+# =========================
 model = models.resnet18(weights=models.ResNet18_Weights.DEFAULT)
 model.eval()
 
@@ -34,13 +40,12 @@ def predict_image(image_bytes: bytes) -> str:
     return labels[pred.item()]
 
 
-# ======================
+# =========================
 # TELEGRAM HANDLER
-# ======================
+# =========================
 async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
     photo = update.message.photo[-1]
     file = await photo.get_file()
-
     image_bytes = await file.download_as_bytearray()
 
     result = predict_image(image_bytes)
@@ -48,14 +53,14 @@ async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(f"🤖 I think this is: {result}")
 
 
-# ======================
+# =========================
 # MAIN APP
-# ======================
+# =========================
 def main():
     TOKEN = os.getenv("TOKEN")
 
     if not TOKEN:
-        raise ValueError("TOKEN is not set in environment variables")
+        raise ValueError("❌ TOKEN is not set in environment variables")
 
     app = ApplicationBuilder().token(TOKEN).build()
 
